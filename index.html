@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faculty Ranking Board</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3e;
+    --accent: #c8a96e;
+    --accent2: #7b68ee;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+    --drag-over: rgba(200,169,110,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #12121a 0%, #1a1228 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 48px;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(123,104,238,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: 200px;
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(200,169,110,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-title {
+    flex: 1;
+  }
+  .header-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  h1 span { color: var(--accent); }
+  .header-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 8px;
+    font-weight: 300;
+  }
+  .header-stats {
+    display: flex;
+    gap: 32px;
+    align-items: center;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-top: 4px;
+  }
+
+  /* Controls */
+  .controls {
+    padding: 20px 48px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .controls-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+  .btn:hover, .btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,169,110,0.08);
+  }
+  .btn-reset {
+    margin-left: auto;
+    color: var(--accent2);
+    border-color: var(--accent2);
+  }
+  .btn-reset:hover {
+    background: rgba(123,104,238,0.1);
+    color: var(--accent2);
+    border-color: var(--accent2);
+  }
+  .search-wrap {
+    position: relative;
+    margin-left: 8px;
+  }
+  .search-wrap input {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px 8px 36px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap::before {
+    content: '⌕';
+    position: absolute;
+    left: 11px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 16px;
+    pointer-events: none;
+  }
+
+  /* Main grid */
+  main {
+    padding: 32px 48px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .drag-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-align: center;
+    margin-bottom: 20px;
+    opacity: 0.7;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+  /* List view */
+  #list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .teacher-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 16px 22px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: grab;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.4s ease both;
+    user-select: none;
+  }
+  .teacher-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--border);
+    transition: background 0.2s;
+  }
+  .teacher-card:hover {
+    border-color: rgba(200,169,110,0.3);
+    transform: translateX(3px);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+  .teacher-card:hover::before { background: var(--accent); }
+  .teacher-card.dragging {
+    opacity: 0.4;
+    cursor: grabbing;
+    transform: scale(0.98);
+  }
+  .teacher-card.drag-over {
+    background: var(--drag-over);
+    border-color: var(--accent);
+    transform: translateX(6px);
+  }
+
+  /* Top 3 medals */
+  .teacher-card[data-rank="1"]::before { background: var(--gold); }
+  .teacher-card[data-rank="2"]::before { background: var(--silver); }
+  .teacher-card[data-rank="3"]::before { background: var(--bronze); }
+  .teacher-card[data-rank="1"] { background: linear-gradient(90deg, rgba(255,215,0,0.05) 0%, var(--card) 30%); }
+  .teacher-card[data-rank="2"] { background: linear-gradient(90deg, rgba(192,192,192,0.04) 0%, var(--card) 30%); }
+  .teacher-card[data-rank="3"] { background: linear-gradient(90deg, rgba(205,127,50,0.05) 0%, var(--card) 30%); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .rank-badge {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 900;
+    width: 44px;
+    min-width: 44px;
+    text-align: center;
+    line-height: 1;
+  }
+  .rank-1 .rank-badge { color: var(--gold); }
+  .rank-2 .rank-badge { color: var(--silver); }
+  .rank-3 .rank-badge { color: var(--bronze); }
+  .rank-other .rank-badge { color: var(--muted); font-size: 16px; }
+
+  .teacher-info { flex: 1; min-width: 0; }
+  .teacher-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .teacher-dept {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-top: 3px;
+    letter-spacing: 1px;
+  }
+
+  .student-count {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .count-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .count-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .bar-wrap {
+    width: 120px;
+    min-width: 120px;
+  }
+  .bar-track {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.5s ease;
+  }
+  .bar-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-align: right;
+  }
+
+  .drag-handle {
+    color: var(--muted);
+    font-size: 16px;
+    cursor: grab;
+    padding: 0 4px;
+    line-height: 1;
+    opacity: 0.4;
+    transition: opacity 0.2s;
+  }
+  .teacher-card:hover .drag-handle { opacity: 0.9; }
+
+  /* Podium section */
+  .podium-section {
+    margin-bottom: 32px;
+    padding: 28px;
+    background: linear-gradient(135deg, #1a1228, #12121a);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .podium-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .podium {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 12px;
+    height: 180px;
+  }
+  .podium-slot {
+    flex: 1;
+    max-width: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .podium-name {
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+    margin-bottom: 8px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .podium-medal {
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+  .podium-bar {
+    width: 100%;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 900;
+    color: rgba(0,0,0,0.4);
+  }
+  .podium-slot:nth-child(1) .podium-bar { background: linear-gradient(180deg, #c0c0c0, #a0a0a0); height: 100px; }
+  .podium-slot:nth-child(2) .podium-bar { background: linear-gradient(180deg, #ffd700, #e6c200); height: 140px; }
+  .podium-slot:nth-child(3) .podium-bar { background: linear-gradient(180deg, #cd7f32, #b8732d); height: 80px; }
+  .podium-students {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* empty state */
+  .empty {
+    text-align: center;
+    padding: 60px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+  }
+
+  @media (max-width: 768px) {
+    header, .controls, main { padding-left: 20px; padding-right: 20px; }
+    .bar-wrap { display: none; }
+    .header-stats { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <div class="header-eyebrow">Faculty Management System</div>
+    <h1>Teacher <span>Ranking</span> Board</h1>
+    <div class="header-subtitle">Drag & drop to reorder · Rankings update in real time</div>
+  </div>
+  <div class="header-stats">
+    <div class="stat">
+      <div class="stat-num">24</div>
+      <div class="stat-label">Faculty</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">130</div>
+      <div class="stat-label">Students</div>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <span class="controls-label">Sort by</span>
+  <button class="btn active" id="btn-custom" onclick="setSort('custom')">Custom Order</button>
+  <button class="btn" id="btn-students" onclick="setSort('students')">Most Students</button>
+  <button class="btn" id="btn-name" onclick="setSort('name')">Name A–Z</button>
+  <button class="btn" id="btn-dept" onclick="setSort('dept')">Department</button>
+  <div class="search-wrap">
+    <input type="text" id="search" placeholder="Search faculty..." oninput="filterList()">
+  </div>
+  <button class="btn btn-reset" onclick="resetOrder()">↺ Reset</button>
+</div>
+
+<main>
+  <div class="drag-hint">⠿ DRAG CARDS TO REORDER RANKINGS</div>
+  <div class="podium-section">
+    <div class="podium-title">Top Performers</div>
+    <div class="podium" id="podium"></div>
+  </div>
+  <div id="list-container"></div>
+</main>
+
+<script>
+const RAW = [
+  { name: "Prof. Dr. Md. Hazrat Ali", dept: "WRE", students: 8 },
+  { name: "Prof. Dr. Md. Rabiul Alam", dept: "SE", students: 8 },
+  { name: "Prof. Dr. Md. Abdur Rahman Bhuiyan", dept: "SE", students: 8 },
+  { name: "Prof. Dr. Md. Moinul Islam", dept: "SE", students: 8 },
+  { name: "Prof. Dr. Sudip Kumar Pal", dept: "EE", students: 8 },
+  { name: "Prof. Dr. Asiful Hoque", dept: "EE", students: 8 },
+  { name: "Prof. Dr. Aysha Akter", dept: "WRE", students: 6 },
+  { name: "Prof. Dr. Md. Reaz Akter Mullick", dept: "WRE", students: 6 },
+  { name: "Prof. Dr. G.M. Sadiqul Islam", dept: "SE", students: 6 },
+  { name: "Prof. Dr. Mst Farzana Rahman Zuthi", dept: "EE", students: 6 },
+  { name: "Prof. Dr. Bipul Chandra Mondal", dept: "SE", students: 6 },
+  { name: "Prof. Dr. Md. Aftabur Rahman", dept: "GE", students: 6 },
+  { name: "Prof. Dr. Nusrat Hoque", dept: "SE", students: 6 },
+  { name: "Prof. Dr. Md. Basir Zisan", dept: "SE", students: 6 },
+  { name: "Prof. Dr. Md. Shajib Ullah", dept: "GE", students: 6 },
+  { name: "Mr. S. M. Farooq", dept: "GE", students: 4 },
+  { name: "Mr. Md. Tarequl Alam", dept: "SE", students: 4 },
+  { name: "Dr. Opu Chandra Debanath", dept: "GE", students: 4 },
+  { name: "Mr. Shyamal Acharya", dept: "WRE", students: 4 },
+  { name: "Mr. Sanjoy Das", dept: "GE", students: 4 },
+  { name: "Mrs. Mukta Banu", dept: "GE", students: 2 },
+  { name: "Mr. Shovon Halder", dept: "TE", students: 2 },
+  { name: "Mr. Md. Merajul Islam", dept: "SE", students: 2 },
+  { name: "Mr. Md. Zubair", dept: "EE", students: 2 },
+];
+
+let order = RAW.map((_, i) => i);
+let currentSort = 'custom';
+let dragSrc = null;
+const maxStudents = Math.max(...RAW.map(t => t.students));
+
+const deptColors = {
+  WRE: '#7b68ee', SE: '#c8a96e', EE: '#68b5e8', GE: '#68e8a4', TE: '#e868a8'
+};
+
+function setSort(type) {
+  currentSort = type;
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + type)?.classList.add('active');
+
+  if (type === 'students') {
+    order.sort((a, b) => RAW[b].students - RAW[a].students);
+  } else if (type === 'name') {
+    order.sort((a, b) => RAW[a].name.localeCompare(RAW[b].name));
+  } else if (type === 'dept') {
+    order.sort((a, b) => RAW[a].dept.localeCompare(RAW[b].dept) || RAW[b].students - RAW[a].students);
+  }
+  renderAll();
+}
+
+function resetOrder() {
+  order = RAW.map((_, i) => i);
+  currentSort = 'custom';
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-custom').classList.add('active');
+  document.getElementById('search').value = '';
+  renderAll();
+}
+
+function filterList() {
+  renderAll();
+}
+
+function renderAll() {
+  renderPodium();
+  renderList();
+}
+
+function renderPodium() {
+  const top3 = order.slice(0, 3);
+  const display = [top3[1], top3[0], top3[2]]; // 2nd, 1st, 3rd for podium layout
+  const medals = ['🥈', '🥇', '🥉'];
+  const ranks = [2, 1, 3];
+  const podium = document.getElementById('podium');
+  podium.innerHTML = display.map((idx, i) => {
+    if (idx === undefined) return '';
+    const t = RAW[idx];
+    return `
+      <div class="podium-slot">
+        <div class="podium-medal">${medals[i]}</div>
+        <div class="podium-name">${t.name.replace(/Prof\. Dr\. |Mr\. |Mrs\. |Dr\. /,'')}</div>
+        <div class="podium-bar">${ranks[i]}</div>
+        <div class="podium-students">${t.students} students · ${t.dept}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderList() {
+  const query = document.getElementById('search').value.toLowerCase();
+  const container = document.getElementById('list-container');
+  const filtered = order.filter(i => RAW[i].name.toLowerCase().includes(query) || RAW[i].dept.toLowerCase().includes(query));
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty">NO FACULTY FOUND</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map((idx, rankIdx) => {
+    const t = RAW[idx];
+    const rank = rankIdx + 1;
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-other';
+    const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+    const pct = Math.round((t.students / maxStudents) * 100);
+    const deptColor = deptColors[t.dept] || '#888';
+    return `
+      <div class="teacher-card ${rankClass}"
+           data-rank="${rank}" data-idx="${idx}"
+           draggable="true"
+           ondragstart="onDragStart(event)"
+           ondragover="onDragOver(event)"
+           ondragleave="onDragLeave(event)"
+           ondrop="onDrop(event)"
+           ondragend="onDragEnd(event)"
+           style="animation-delay:${rankIdx * 0.025}s">
+        <span class="drag-handle">⠿</span>
+        <div class="rank-badge">${medal}</div>
+        <div class="teacher-info">
+          <div class="teacher-name">${t.name}</div>
+          <div class="teacher-dept" style="color:${deptColor}">${t.dept}</div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="bar-pct">${pct}% of max</div>
+        </div>
+        <div class="student-count">
+          <div class="count-num">${t.students}</div>
+          <div class="count-label">students</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// Drag & drop
+function onDragStart(e) {
+  dragSrc = e.currentTarget;
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  if (e.currentTarget !== dragSrc) e.currentTarget.classList.add('drag-over');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!dragSrc || dragSrc === e.currentTarget) return;
+
+  const srcIdx = parseInt(dragSrc.dataset.idx);
+  const dstIdx = parseInt(e.currentTarget.dataset.idx);
+  const srcPos = order.indexOf(srcIdx);
+  const dstPos = order.indexOf(dstIdx);
+
+  order.splice(srcPos, 1);
+  order.splice(dstPos, 0, srcIdx);
+
+  currentSort = 'custom';
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-custom').classList.add('active');
+
+  renderAll();
+}
+function onDragEnd(e) {
+  document.querySelectorAll('.teacher-card').forEach(c => {
+    c.classList.remove('dragging', 'drag-over');
+  });
+  dragSrc = null;
+}
+
+// Init
+renderAll();
+</script>
+</body>
+</html>
